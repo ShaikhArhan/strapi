@@ -41,7 +41,7 @@ export const AuthForm = ({ mode }: { mode: 'login' | 'register' }) => {
             setIsPending(false);
             return;
         }
-        router.push("/dashboard");
+        router.push("/");
         router.refresh();
     }
 
