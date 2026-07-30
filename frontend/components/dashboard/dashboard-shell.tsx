@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { CodeIcon, ImageIcon, LogOutIcon, MessageCircle, Sparkle, User, VideoIcon } from 'lucide-react'
+import { logoutAction } from '@/actions/auth';
+import { ModeToggle } from '../ui/mode-toggle';
 
 const nav = [
     { href: "/chat", lable: "Chat", icon: MessageCircle },
@@ -56,7 +58,7 @@ export const DashboardShell = ({ userEmail, children }: DashboardShellProps) => 
                 <div className="mt-auto flex flex-col gap-3 border-t border-border p-3 md:p-4">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-medium tracking-wider text-muted-forground uppercase">Theme</span>
-                        {/* <ModeToggle /> */}
+                        <ModeToggle />
                     </div>
                     <div className="flex min-w-0 item-center gap-2 rounded-md border border-border/60 bg-background/80 px-2.5 py-2">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-muted text-foreground/90">
@@ -71,7 +73,7 @@ export const DashboardShell = ({ userEmail, children }: DashboardShellProps) => 
                             </p>
                         </div>
                     </div>
-                    <form action={() => { }} className="w-full">
+                    <form action={() => { logoutAction() }} className="w-full">
                         <Button type="submit" variant="outline" className="h-9 gap-2 w-full">
                             <LogOutIcon className="h-4 w-4" />
                             Log out
@@ -79,6 +81,9 @@ export const DashboardShell = ({ userEmail, children }: DashboardShellProps) => 
                     </form>
                 </div>
             </aside>
+            <main className='main-h-0 flex-1 p-6 md:p-8'>
+                {children}
+            </main>
         </div>
     )
 }
