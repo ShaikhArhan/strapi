@@ -22,7 +22,6 @@ interface JSXPreviewContextValue {
   isStreaming: boolean;
   error: Error | null;
   setError: (error: Error | null) => void;
-  setLastGoodJsx: (jsx: string) => void;
   components: JsxParserProps["components"];
   bindings: JsxParserProps["bindings"];
   onErrorProp?: (error: Error) => void;
@@ -144,7 +143,6 @@ export const JSXPreview = memo(
   }: JSXPreviewProps) => {
     const [prevJsx, setPrevJsx] = useState(jsx);
     const [error, setError] = useState<Error | null>(null);
-    const [_lastGoodJsx, setLastGoodJsx] = useState("");
 
     // Clear error when jsx changes (derived state pattern)
     if (jsx !== prevJsx) {
@@ -167,7 +165,6 @@ export const JSXPreview = memo(
         onErrorProp: onError,
         processedJsx,
         setError,
-        setLastGoodJsx,
       }),
       [
         bindings,
@@ -203,17 +200,21 @@ export const JSXPreviewContent = memo(
       components,
       bindings,
       setError,
-      setLastGoodJsx,
       onErrorProp,
     } = useJSXPreview();
     const errorReportedRef = useRef<string | null>(null);
-    const lastGoodJsxRef = useRef("");
-    const [hadError, setHadError] = useState(false);
+    const [errorForJsx, setErrorForJsx] = useState<string | null>(null);
+    const [lastGoodJsx, setLastGoodJsx] = useState("");
 
-    // Reset error tracking when jsx changes
+    // Preserve the last-good preview while an incomplete streamed fragment is rejected.
     useEffect(() => {
       errorReportedRef.current = null;
-      setHadError(false);
+      const timer = window.setTimeout(() => {
+        if (errorReportedRef.current !== processedJsx) {
+          setLastGoodJsx(processedJsx);
+        }
+      }, 0);
+      return () => window.clearTimeout(timer);
     }, [processedJsx]);
 
     const handleError = useCallback(
@@ -226,7 +227,7 @@ export const JSXPreviewContent = memo(
 
         // During streaming, suppress errors and fall back to last good JSX
         if (isStreaming) {
-          setHadError(true);
+          setErrorForJsx(processedJsx);
           return;
         }
 
@@ -236,17 +237,9 @@ export const JSXPreviewContent = memo(
       [processedJsx, isStreaming, onErrorProp, setError]
     );
 
-    // Track the last JSX that rendered without error
-    useEffect(() => {
-      if (!errorReportedRef.current) {
-        lastGoodJsxRef.current = processedJsx;
-        setLastGoodJsx(processedJsx);
-      }
-    }, [processedJsx, setLastGoodJsx]);
-
     // During streaming, if the current JSX errored, re-render with last good version
     const displayJsx =
-      isStreaming && hadError ? lastGoodJsxRef.current : processedJsx;
+      isStreaming && errorForJsx === processedJsx ? lastGoodJsx : processedJsx;
 
     return (
       <div className={cn("jsx-preview-content", className)} {...props}>

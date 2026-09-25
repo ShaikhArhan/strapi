@@ -6,10 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:e2e:chat": "node scripts/chat-e2e.mjs"
   },
   "dependencies": {
-    "@ai-sdk/react": "^4.0.45",
+    "@ai-sdk/react": "^4.0.112",
     "@base-ui/react": "^1.6.0",
     "@radix-ui/react-use-controllable-state": "^1.2.6",
     "@rive-app/react-webgl2": "^4.30.0",

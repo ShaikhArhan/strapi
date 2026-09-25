@@ -1,12 +1,12 @@
 
-import WorkspaceAiChat from '@/components/workspace/workspace-ai-chat'
+import WorkSpaceAiChat from '@/components/workspace/workspace-ai-chat'
 import { MessageCircle } from 'lucide-react'
 import React from 'react'
 
 const page = () => {
   return (
     <>
-      <WorkspaceAiChat
+      <WorkSpaceAiChat
         mode="chat"
         title="Chat"
         badge="Powered by Gemini 2.5 Flash"

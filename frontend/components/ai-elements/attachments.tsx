@@ -91,6 +91,8 @@ const renderAttachmentImage = (
   isGrid: boolean
 ) =>
   isGrid ? (
+    // Arbitrary attachment URLs include data/blob URLs, so Next Image optimization is not applicable.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={filename || "Image"}
       className="size-full object-cover"
@@ -99,6 +101,7 @@ const renderAttachmentImage = (
       width={96}
     />
   ) : (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={filename || "Image"}
       className="size-full rounded object-cover"

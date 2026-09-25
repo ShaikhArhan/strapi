@@ -1,16 +1,14 @@
-const DEFAULT_STRAPI_URL = "http://localhost:1337";
+const STRAPI_URL = (process.env.STRAPI_URL ?? "http://localhost:1337").replace(/\/$/, "");
 export const AUTH_COOKIE_NAME = "strapi_jwt";
 
 export type StrapiUser = {
   id: number;
-  unsername: string;
+  documentId: string;
+  username: string;
   email: string;
 };
 
-export type StrapiAuthResponse = {
-  jwt: string;
-  user: StrapiUser;
-};
+export type StrapiAuthResponse = { jwt: string; user: StrapiUser };
 
 export class StrapiError extends Error {
   status: number;
@@ -21,68 +19,38 @@ export class StrapiError extends Error {
   }
 }
 
-const strapiFetch = async <T>(
-  path: string,
-  init: RequestInit = {},
-  jwt?: string,
-) => {
+const strapiFetch = async <T>(path: string, init: RequestInit = {}, jwt?: string): Promise<T> => {
   const headers = new Headers(init.headers);
+  if (!headers.has("Content-Type") && init.body) headers.set("Content-Type", "application/json");
+  if (jwt) headers.set("Authorization", `Bearer ${jwt}`);
 
-  if (!headers.has("Content-Type") && init.body) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  if (jwt) {
-    headers.set("Authorization", `Bearer ${jwt}`);
-  }
-
-  const response = await fetch(`${DEFAULT_STRAPI_URL}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
-
+  const response = await fetch(`${STRAPI_URL}${path}`, { ...init, headers, cache: "no-store" });
   const data = await response.json().catch(() => null);
-
   if (!response.ok) {
-    throw new StrapiError("Strapi request failed", response.status);
+    const message = typeof data?.error?.message === "string"
+      ? data.error.message
+      : typeof data?.message === "string"
+        ? data.message
+        : response.statusText || "Strapi request failed";
+    throw new StrapiError(message, response.status);
   }
-
   return data as T;
 };
 
-export const registerWithStrapi = (
-  username: string,
-  email: string,
-  password: string,
-) => {
-  return strapiFetch<StrapiAuthResponse>("/api/auth/local/register", {
-    method: "POST",
-    body: JSON.stringify({ username, email, password }),
+export const registerWithStrapi = (username: string, email: string, password: string) =>
+  strapiFetch<StrapiAuthResponse>("/api/auth/local/register", {
+    method: "POST", body: JSON.stringify({ username, email, password }),
   });
-};
 
-export const loginWithStrapi = (identifier: string, password: string) => {
-  return strapiFetch<StrapiAuthResponse>("/api/auth/local", {
-    method: "POST",
-    body: JSON.stringify({ identifier, password }),
+export const loginWithStrapi = (identifier: string, password: string) =>
+  strapiFetch<StrapiAuthResponse>("/api/auth/local", {
+    method: "POST", body: JSON.stringify({ identifier, password }),
   });
-};
 
-export const fetchCurrentUser = (jwt: string) => {
-  return strapiFetch("/api/users/me", {}, jwt);
-};
+export const fetchCurrentUser = (jwt: string) => strapiFetch<StrapiUser>("/api/users/me", {}, jwt);
 
-// ------------conversation------------
-
-type One<T> = {
-  data: T;
-};
-
-type Many<T> = {
-  data: T[];
-};
-
+type One<T> = { data: T };
+type Many<T> = { data: T[] };
 export type ChatRole = "user" | "assistant";
 
 export type StrapiMessage = {
@@ -98,70 +66,64 @@ export type StrapiConversation = {
   id: number;
   documentId: string;
   title: string | null;
-  createdId: string;
-  updatedId: string;
+  createdAt: string;
+  updatedAt: string;
+  messages?: StrapiMessage[];
 };
 
-const strapiCreate = async <T>(
-  jwt: string,
-  path: string,
-  fields: Record<string, unknown>,
-) => {
-  const res = await strapiFetch<One<T>>(
-    path,
-    {
-      method: "POST",
-      body: JSON.stringify({ data: fields }),
-    },
-    jwt,
-  );
-
-  return res.data;
+const create = async <T>(jwt: string, path: string, fields: Record<string, unknown>): Promise<T> => {
+  const result = await strapiFetch<One<T>>(path, {
+    method: "POST", body: JSON.stringify({ data: fields }),
+  }, jwt);
+  return result.data;
 };
 
-export const strapiList = async <T>(
-  jwt: string,
-  path: string,
-  pageSize: string,
-): Promise<T[]> => {
-  const q = new URLSearchParams({
-    sort: "createAt:desc",
-    "pagination[pageSize]": pageSize,
+export const createConversation = (jwt: string, title: string) =>
+  create<StrapiConversation>(jwt, "/api/conversations", {
+    title,
   });
-  const res = await strapiFetch<Many<T>>(`${path}?${q}`, {}, jwt);
-  return res.data;
-};
 
-export const createConversation = async (
-  jwt: string,
-  params: { title: string },
-): Promise<StrapiConversation> => {
-  return strapiCreate(jwt, "/api/conversation", { title: params.title });
-};
-
-export const getConversation = async (jwt: string, documentId: string) => {
-  try {
-    const res = strapiFetch<One<StrapiConversation>>(
-      `/api/conversation/${encodeURIComponent(documentId)}`,
-      {},
-      jwt,
-    );
-
-    return res.data;
-  } catch (error) {
-    throw error;
+const conversationQuery = (userId: number, documentId?: string, pageSize = "100", includeMessages = false) => {
+  const query = new URLSearchParams();
+  query.set("filters[users_permissions_user][id][$eq]", String(userId));
+  if (documentId) query.set("filters[documentId][$eq]", documentId);
+  query.set("sort", "updatedAt:desc");
+  query.set("pagination[pageSize]", pageSize);
+  if (includeMessages) {
+    query.set("populate[messages][sort][0]", "createdAt:asc");
+    query.set("populate[messages][pagination][pageSize]", "500");
   }
+  return query;
 };
 
-export const createMessage = async (
-  jwt: string,
-  params: { content: string; role: ChatRole; conversationDocumentId: string },
-): Promise<StrapiMessage> => {
-  return strapiCreate(jwt, "/api/messages", {
-    content: params.content,
-    role: params.role,
-    conversation: params.conversationDocumentId,
+export const listConversations = async (jwt: string, userId: number): Promise<StrapiConversation[]> => {
+  const result = await strapiFetch<Many<StrapiConversation>>(
+    `/api/conversations?${conversationQuery(userId).toString()}`, {}, jwt,
+  );
+  return result.data;
+};
+
+export const getConversation = async (
+  jwt: string, documentId: string, userId: number, includeMessages = false,
+) => {
+  const query = conversationQuery(userId, documentId, "1", includeMessages);
+  const result = await strapiFetch<Many<StrapiConversation>>(
+    `/api/conversations?${query.toString()}`, {}, jwt,
+  );
+  return result.data[0] ?? null;
+};
+
+export const createMessage = (jwt: string, params: {
+  content: string; role: ChatRole; conversationDocumentId: string;
+}) => create<StrapiMessage>(jwt, "/api/messages", {
+  content: params.content,
+  role: params.role,
+  conversation: { connect: [params.conversationDocumentId] },
+});
+
+export const deleteConversation = async (jwt: string, documentId: string) => {
+  const response = await fetch(`${STRAPI_URL}/api/conversations/${encodeURIComponent(documentId)}`, {
+    method: "DELETE", headers: { Authorization: `Bearer ${jwt}` }, cache: "no-store",
   });
+  if (!response.ok) throw new StrapiError("Could not remove incomplete conversation", response.status);
 };
-
-export const getMessage = async () => {};

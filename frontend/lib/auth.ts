@@ -36,7 +36,7 @@ export const getCurrentUser = async () => {
   }
   try {
     return await fetchCurrentUser(token);
-  } catch (error) {
+  } catch {
     return null;
   }
 };

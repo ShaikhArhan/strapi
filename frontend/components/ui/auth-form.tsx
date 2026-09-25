@@ -10,7 +10,7 @@ import { FormEvent, useState } from "react";
 
 export const AuthForm = ({ mode }: { mode: 'login' | 'register' }) => {
     const router = useRouter();
-    const [error, setError] = useState<{ status: number; name: string } | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const [isPending, setIsPending] = useState(false);
     const isRegister = mode === "register";
 
@@ -27,22 +27,24 @@ export const AuthForm = ({ mode }: { mode: 'login' | 'register' }) => {
             identifier: fromData.get('identifier'),
             password: fromData.get('password')
         }
-        const response = await fetch(`/api/auth/${mode}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
-        })
-
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-            setError(data?.error || 'Something went wrong');
+        try {
+            const response = await fetch(`/api/auth/${mode}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok) {
+                setError(typeof data?.error === 'string' ? data.error : 'Something went wrong.');
+                return;
+            }
+            router.push("/");
+            router.refresh();
+        } catch {
+            setError("Could not reach the server. Please try again.");
+        } finally {
             setIsPending(false);
-            return;
         }
-        router.push("/");
-        router.refresh();
     }
 
     return (
@@ -83,7 +85,7 @@ export const AuthForm = ({ mode }: { mode: 'login' | 'register' }) => {
                 </Field>
                 {error ? (
                     <Alert variant="destructive">
-                        <AlertDescription>{error?.name} </AlertDescription>
+                        <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 ) : null}
                 <Button type="submit" size="lg" disabled={isPending}>

@@ -11,14 +11,19 @@ export const Image = ({
   uint8Array: _uint8Array,
   mediaType,
   ...props
-}: ImageProps) => (
-  <img
-    {...props}
-    alt={props.alt}
-    className={cn(
-      "h-auto max-w-full overflow-hidden rounded-md",
-      props.className
-    )}
-    src={`data:${mediaType};base64,${base64}`}
-  />
-);
+}: ImageProps) => {
+  void _uint8Array;
+  return (
+    // Generated image data is a data URL and must be rendered directly.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      {...props}
+      alt={props.alt}
+      className={cn(
+        "h-auto max-w-full overflow-hidden rounded-md",
+        props.className
+      )}
+      src={`data:${mediaType};base64,${base64}`}
+    />
+  );
+};

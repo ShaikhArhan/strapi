@@ -8,7 +8,7 @@ interface RegisterBody {
   password: string;
 }
 
-export const POST = async (req: Request, res: Response) => {
+export const POST = async (req: Request) => {
   try {
     const {
       username = "",
@@ -19,6 +19,10 @@ export const POST = async (req: Request, res: Response) => {
     await setAuthCookie(auth.jwt);
     return NextResponse.json({ user: auth.user });
   } catch (error) {
-    return NextResponse.json({ error: error }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Could not create account.";
+    const status = typeof error === "object" && error && "status" in error && typeof error.status === "number"
+      ? error.status
+      : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 };

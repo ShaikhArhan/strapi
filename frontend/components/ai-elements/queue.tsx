@@ -151,6 +151,8 @@ export const QueueItemImage = ({
   className,
   ...props
 }: QueueItemImageProps) => (
+  // Queue previews can use temporary blob URLs, which Next Image cannot optimize.
+  // eslint-disable-next-line @next/next/no-img-element
   <img
     alt=""
     className={cn("h-8 w-8 rounded border object-cover", className)}

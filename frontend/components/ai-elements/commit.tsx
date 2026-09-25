@@ -164,7 +164,8 @@ export const CommitTimestamp = ({
   }, [date]);
 
   useEffect(() => {
-    updateFormatted();
+    const timer = window.setTimeout(updateFormatted, 0);
+    return () => window.clearTimeout(timer);
   }, [updateFormatted]);
 
   return (

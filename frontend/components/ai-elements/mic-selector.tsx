@@ -117,7 +117,10 @@ export const useAudioDevices = () => {
   }, [loading]);
 
   useEffect(() => {
-    loadDevicesWithoutPermission();
+    const timer = window.setTimeout(() => {
+      void loadDevicesWithoutPermission();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadDevicesWithoutPermission]);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { buildPrompt, Gemma3_prompt_data, Gemma3Prompt } from "./prompt";
+import { buildPrompt, Gemma3_prompt_data } from "./prompt";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
